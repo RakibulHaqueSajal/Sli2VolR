@@ -1,0 +1,79 @@
+# =============================================================
+# Heavy training/eval artifacts -- never commit these.
+# =============================================================
+checkpoints/
+results/
+
+# SLURM and run logs
+log_*.txt
+log_*.out
+log_*.err
+slurm-*.out
+
+# Model weight files (any stragglers outside checkpoints/)
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# NIfTI/medical-image dumps (any stragglers outside results/)
+*.nii
+*.nii.gz
+
+# =============================================================
+# Python
+# =============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Jupyter / notebooks
+.ipynb_checkpoints/
+
+# Torch inductor / compile cache
+torchinductor_*/
+
+# =============================================================
+# Editors / IDEs
+# =============================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# =============================================================
+# OS files
+# =============================================================
+.DS_Store
+Thumbs.db
+
+# =============================================================
+# Comet ML / experiment tracking caches
+# =============================================================
+.comet.config
+.cometml-runs/

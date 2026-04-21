@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -r \"TITAN\\\\|titan\\\\|nodelist\\\\|--constraint\\\\|--exclude\" /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_sli2vol/run_*.sh)",
+      "Bash(gh api:*)",
+      "Bash(curl -sSL https://api.github.com/repos/iyerkrithika21/MORPH_LER/contents/)",
+      "Bash(cp -r /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_morphler/transmorph /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/modules/)",
+      "Bash(cp -r /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_morphler/icon_registration /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/modules/)"
+    ]
+  }
+}

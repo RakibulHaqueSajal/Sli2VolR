@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -r \"TITAN\\\\|titan\\\\|nodelist\\\\|--constraint\\\\|--exclude\" /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_sli2vol/run_*.sh)",
+      "Bash(gh api:*)",
+      "Bash(curl -sSL https://api.github.com/repos/iyerkrithika21/MORPH_LER/contents/)",
+      "Bash(cp -r /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_morphler/transmorph /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/modules/)",
+      "Bash(cp -r /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_morphler/icon_registration /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/modules/)",
+      "Bash(/uufs/sci.utah.edu/projects/medvic-lab/Rakib/miniconda3/envs/lge_mri_qc_multiclass/bin/python postprocess_results.py --results_root /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/results/sli2vol_LP_B_ep350_lr1e4_adj --sourceA_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Liver/Chaos --sourceB_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Liver/SLiver07 --sourceC_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Liver/DecathLiver/Decatholon_Train --sourceD_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Liver/DecathLiver/Deactholon_Test --sourceE_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Pancreas/CT-Pancreas --sourceF_root /uufs/sci.utah.edu/scratch/Rakib_data/3D-Segmentation/Pancreas/DecathPancreas --num_slices 9)",
+      "Bash(find /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/_reference_morphler -name \"*.yaml\" -exec grep -l \"channels\\\\|dimensions\" {} \\\\;)",
+      "Bash(bash -n /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/run_train_morphler.sh)",
+      "Bash(bash -n /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/run_eval_morphler.sh)",
+      "Bash(ls -la /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/*.md)",
+      "Bash(sbatch run_train_sli2vol.sh)",
+      "Bash(chmod +x /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/results/transmorph/transmorph_LP_B_ep350_lr1e4_lncc/run_eval_transmorph_lncc.sh)",
+      "Bash(chmod +x /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/results/transmorph/transmorph_LP_B_ep350_lr1e4_mse/run_eval_transmorph_mse.sh)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(python -c \"import ast, sys; [ast.parse\\(open\\(p\\).read\\(\\), p\\) for p in ['train_registration.py', 'comet_utils.py', 'utils/visualization.py']]; print\\('syntax OK'\\)\")",
+      "Bash(chmod +x /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/results/morphler/morphler_LP_B_ep350_lr1e4_lncc_joint/run_eval_morphler_lncc_joint.sh)",
+      "Bash(chmod +x /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/run_eval_sli2vol_direct.sh)",
+      "Bash(python -c \"import ast; ast.parse\\(open\\('/uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/eval_direct_match.py'\\).read\\(\\)\\); print\\('OK: eval_direct_match.py parses'\\)\")",
+      "Bash(python -c \"import ast; ast.parse\\(open\\('/uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/eval_direct_match.py'\\).read\\(\\)\\); print\\('OK'\\)\")",
+      "Bash(chmod +x /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/run_eval_transmorph_direct.sh /uufs/sci.utah.edu/projects/medvic-lab/Rakib/Sli2VolR/run_eval_morphler_direct.sh)",
+      "Bash(python -c \"from eval_registration import _register_pair_with_resize, verification_module, dice_multiclass_slice, build_eval_model; print\\('All imports OK'\\)\")"
+    ]
+  }
+}

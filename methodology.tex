@@ -1,0 +1,297 @@
+% =====================================================================
+% Methodology section for Lego 3 write-up.
+% Standalone-compilable; can also be \input{methodology} into the main paper.
+% Required packages: amsmath, amssymb. Already loaded by most templates.
+% =====================================================================
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+
+\begin{document}
+
+\section{Methodology}
+\label{sec:methodology}
+
+We organize the methodology around the five elements of the Phase~1 design
+specification: (i) the supervision regime assumed by the system, (ii) the
+constraint we impose on that regime, (iii) the justification for imposing it,
+(iv) the falsifiable hypotheses it generates, and (v) the controlled experimental
+plan used to test them. The investigation contrasts three propagation
+configurations sharing the same minimal supervision: a relaxed direct-matching
+baseline, the stepwise correspondence-based Sli2Vol model, and a stepwise
+deformation-based variant in which the correspondence module is replaced by
+TransMorph.
+
+\subsection{Supervision Assumption}
+\label{sec:supervision-assumption}
+
+Let a volume be a stack of axial slices
+$\mathcal{V} = \{ s_1, s_2, \dots, s_Z \}$ acquired from a 3D CT scan. The
+fully supervised counterpart of this task assumes a dense voxel-level
+annotation $\{ m_1, m_2, \dots, m_Z \}$ such that every $m_k$ is a
+pixel-accurate binary segmentation of the target structure on slice $s_k$.
+
+The supervision regime adopted in this work is the most extreme possible
+relaxation of this assumption. We assume access to a single annotated slice
+$(s_a, m_a)$, where $a \in \{1, \dots, Z\}$ is the index of the
+\emph{seed slice} and $m_a$ is its pixel-level segmentation. All remaining
+$Z - 1$ slices are unlabeled. The system is required to produce a complete
+3D segmentation $\{ \hat{m}_1, \dots, \hat{m}_Z \}$ from this single
+annotation.
+
+Four aspects of supervision are therefore assumed:
+
+\begin{itemize}
+    \item \textbf{Granularity}: $m_a$ is a pixel-level binary mask, matching
+          the granularity of the predictions being produced.
+    \item \textbf{Correctness}: $m_a$ is treated as ground truth without
+          uncertainty; every error in $m_a$ propagates downstream.
+    \item \textbf{Sufficiency}: a single anatomically informative slice is
+          assumed to be enough to recover the structure throughout the volume.
+    \item \textbf{Self-supervised training signal}: the registration network
+          itself is trained without segmentation labels. Its supervision
+          comes from image reconstruction between adjacent unlabeled slices,
+          so the cost of acquiring \emph{training} supervision is decoupled
+          from the cost of acquiring \emph{evaluation} supervision.
+\end{itemize}
+
+The seed slice is chosen as the slice containing the largest cross-sectional
+area of the target organ. This minimizes variability due to unfavorable
+annotation placement and isolates degradation patterns that reflect the
+propagation mechanism rather than artifacts of seed selection.
+
+\subsection{Chosen Supervision Constraint}
+\label{sec:supervision-constraint}
+
+The supervision constraint imposed in this study is the most severe form
+of label scarcity: \textbf{exactly one labeled slice per volume,
+out of $Z$ slices} (typically $Z \in [40, 220]$ for the datasets used here).
+Compared to the fully supervised reference, this removes
+\[
+    \frac{Z - 1}{Z} \in [0.975,\, 0.995]
+\]
+of the available label volume. It is a quantitative supervision constraint
+that operates on the \textbf{quantity} and \textbf{completeness} dimensions
+of the supervision space while preserving the \textbf{granularity} (the one
+remaining annotation is still pixel-accurate) and assumed
+\textbf{correctness} of that annotation.
+
+Equivalently, the system is required to extrapolate from a measure-zero
+subset of the labeled space. The structural assumption that closes this
+gap, examined in the next subsections, is that anatomy varies smoothly
+enough between adjacent slices that supervision can be transported through
+the volume by composing local correspondences, rather than reconstructed
+independently from prior knowledge of the organ's shape.
+
+The supervision assumption being violated relative to fully supervised
+3D segmentation is therefore \textbf{sufficiency}: dense labels are no
+longer assumed to exist, and the model must instead exploit anatomical
+continuity to substitute for missing labels.
+
+\subsection{Justification}
+\label{sec:justification}
+
+This constraint is not an artificial stress test. It reflects the dominant
+operational regime under which 3D medical segmentation labels become
+available in practice. Producing a dense voxel-level annotation of an
+abdominal CT volume requires expert radiological time on the order of
+hours per case~\cite{An2025Sli2Vol+}, scales linearly with cohort size,
+and is the principal reason that publicly available 3D datasets remain
+small, narrowly scoped, and biased toward specific scanners and
+institutions. Single-slice annotation is, by contrast, the supervision
+unit that radiologists routinely produce as part of clinical workflow,
+making the one-slice regime closer to the labels that actually exist than
+the dense regime fully supervised methods consume.
+
+The constraint is also informative because it isolates a specific
+modeling commitment. Under dense supervision, the propagation mechanism
+is masked by abundant labels; under one-slice supervision, the
+propagation mechanism is the only thing that determines whether
+segmentation succeeds away from the seed. This makes the regime a clean
+testbed for the structural assumption identified in the previous module:
+\emph{local compositional continuity}, the belief that distant slices are
+segmented by composing many small, locally reliable correspondences
+originating from the seed, rather than by matching distant slices
+directly to it. Whether this assumption holds, and whether the strength
+of the per-step correspondence module modulates how well it holds, is
+not visible under any other supervision regime.
+
+\subsection{Hypotheses and Predictions}
+\label{sec:hypotheses}
+
+Let $T_\theta(s_i \to s_j)$ denote the pairwise registration produced by
+a learned model $\theta$ between source slice $s_i$ and target slice
+$s_j$, and let $\mathrm{warp}(m, T)$ denote the application of $T$ to a
+mask $m$. The three propagation configurations differ only in how
+$\hat{m}_k$ for $k \neq a$ is obtained:
+
+\begin{align}
+    \text{Direct matching:} \quad
+    & \hat{m}_k = \mathrm{warp}\!\left(m_a,\; T_\theta(s_a \to s_k)\right),
+    \label{eq:direct} \\[4pt]
+    \text{Stepwise (Sli2Vol or +TransMorph):} \quad
+    & \hat{m}_k = \mathrm{warp}\!\left(\hat{m}_{k \mp 1},\;
+                       T_\theta(s_{k \mp 1} \to s_k)\right),
+    \label{eq:stepwise}
+\end{align}
+where the sign in $k \mp 1$ matches the propagation direction relative
+to the seed. Equation~\eqref{eq:stepwise} unfolds into a composition
+\[
+    \hat{m}_k = \mathrm{warp}\!\left(m_a,\;
+        T_\theta(s_{k-1}\to s_k) \circ \cdots \circ T_\theta(s_a\to s_{a+1})
+    \right)
+\]
+that embeds the local-compositional-continuity prior:
+each $T_\theta$ operates between adjacent slices ($\Delta z = 1$) where
+deformations are small and well within the model's training distribution,
+and the chain composes these reliable steps to reach distant slices.
+
+Three falsifiable, directional hypotheses follow.
+
+\paragraph{H1 (Distance-dependent degradation under stepwise propagation).}
+Under stepwise propagation, prediction errors accumulate along the chain
+because each $\hat{m}_k$ depends on $\hat{m}_{k \mp 1}$. Consequently,
+slice-wise Dice should decrease and Hausdorff distance should increase
+monotonically on average with the propagation distance $d = |k - a|$.
+Direct matching contains no such chain and therefore cannot exhibit
+distance-dependent error \emph{accumulation}; any distance dependence in
+its curves must instead originate from the increasing difficulty of the
+single registration $T_\theta(s_a \to s_k)$ as $d$ grows beyond what the
+model was trained for.
+
+\paragraph{H2 (Stepwise propagation outperforms direct matching at
+intermediate to large distance).}
+Because $T_\theta$ is trained on adjacent slice pairs, it is poorly
+posed when asked to register a distant pair $(s_a, s_k)$ with $d \gg 1$.
+We therefore expect direct matching to collapse rapidly with $d$, while
+stepwise propagation maintains higher Dice because each individual
+registration remains in-distribution. Predicted ordering at large $d$:
+\[
+    \mathrm{Dice}_{\mathrm{stepwise}}(d)
+    \;>\;
+    \mathrm{Dice}_{\mathrm{direct}}(d).
+\]
+Falsification: if direct matching matches or exceeds stepwise at large
+$d$, the compositional structure adds nothing beyond what a single
+pairwise model could provide, and the structural prior would be
+empirically empty.
+
+\paragraph{H3 (Organ-dependent magnitude).}
+Local compositional continuity is an anatomical claim, not a universal
+one. The liver is large, occupies many slices, and varies smoothly
+between them; the pancreas is small, irregular, and varies more sharply.
+We therefore expect the slope of Dice degradation with $d$ to be
+shallower for liver than for pancreas in both stepwise configurations,
+and the stepwise-vs.-direct gap (H2) to be larger for liver than for
+pancreas. If pancreas curves degrade no faster than liver curves, the
+organ-dependence prediction is falsified and the structural assumption
+holds uniformly across anatomy.
+
+\paragraph{H4 (Registration backbone modulates but does not transcend the
+prior).}
+Replacing the correspondence module with TransMorph imposes smoother,
+deformation-field-based per-step warps that are better matched to the
+inter-slice geometry of large smooth organs. We therefore expect Sli2Vol
++ TransMorph to outperform the original Sli2Vol on the liver, where the
+deformation-field assumption is well-suited, but to provide a smaller or
+no improvement on the pancreas, where rapid topological transitions
+challenge any smooth invertible map. The benefit of substituting the
+backbone is predicted to be \emph{conditional on the validity of the
+structural assumption} for the organ in question.
+
+\subsection{Experimental Plan}
+\label{sec:experimental-plan}
+
+The plan is a three-arm comparison along the propagation axis, holding
+all other factors constant.
+
+\paragraph{Arms.}
+The three configurations of Equations~\eqref{eq:direct}--\eqref{eq:stepwise}:
+\begin{enumerate}
+    \item \textbf{Direct matching} (relaxed baseline): each $\hat{m}_k$ is
+          obtained by registering the seed directly to slice $s_k$ and
+          warping $m_a$ once. No composition, no chain, no dependence on
+          previously predicted masks.
+    \item \textbf{Sli2Vol stepwise} (correspondence-based prior): the
+          original correspondence module propagates the mask through the
+          chain of adjacent registrations.
+    \item \textbf{Sli2Vol + TransMorph stepwise} (deformation-based prior):
+          the same stepwise traversal, with the per-step registration
+          replaced by a transformer-based deformable registration network.
+\end{enumerate}
+
+\paragraph{What stays constant.}
+All three arms share: the input data (same CT volumes from the same
+sources), the seed-slice selection rule (largest cross-sectional area of
+the organ), the seed mask $m_a$, the test/train split, the evaluation
+metrics, and the slice-wise reporting protocol. The pairwise registration
+modules in arms~2 and~3 are trained on the same self-supervised objective
+(adjacent-slice image reconstruction, no segmentation labels) and the
+same training volumes.
+
+\paragraph{What changes only with the constraint.}
+Arm~1 differs from arms~2--3 only in the traversal pattern of
+Equations~\eqref{eq:direct}--\eqref{eq:stepwise}. Arms~2 and~3 differ
+from each other only in the registration backbone. No data, supervision,
+or evaluation choice differs across arms.
+
+\paragraph{Datasets.}
+Liver: CHAOS, SLiver07, and the Medical Segmentation Decathlon liver
+dataset. Pancreas: CT-Pancreas and the Medical Segmentation Decathlon
+pancreas dataset. Source-based splits introduce variability in
+acquisition protocol and annotation style across train and test, but the
+study question is not in-domain vs.\ out-of-domain generalization; it is
+how segmentation degrades with propagation distance and organ choice
+within each configuration.
+
+\paragraph{Metrics.}
+For each predicted slice we report Dice score~$D$ and symmetric
+Hausdorff distance~$H$,
+\begin{equation}
+    D(\hat{m}_k, m_k^{\mathrm{gt}}) =
+    \frac{2 \, |\hat{m}_k \cap m_k^{\mathrm{gt}}|}
+         {|\hat{m}_k| + |m_k^{\mathrm{gt}}|},
+\end{equation}
+where $m_k^{\mathrm{gt}}$ is the held-out ground-truth mask at slice $k$
+(used only for evaluation, never for inference). Both metrics are
+analyzed as a function of the propagation distance $d = |k - a|$, with
+curves stratified by organ to test H3 and by arm to test H1, H2, and~H4.
+
+\paragraph{Evidence for and against the hypotheses.}
+
+\begin{itemize}
+    \item Support for H1 requires monotonic decrease in $D(d)$ and
+          monotonic increase in $H(d)$ for arms~2 and~3 averaged across
+          cases. A flat curve, or non-monotonic behavior unattributable
+          to organ-extremity effects, would challenge the
+          error-accumulation interpretation of the chain.
+    \item Support for H2 requires
+          $D_{\mathrm{stepwise}}(d) > D_{\mathrm{direct}}(d)$ for $d$
+          beyond some small neighborhood of the seed. A crossover,
+          where direct matching wins beyond some distance, would refute
+          H2 and indicate that the chain is harmful at scale.
+    \item Support for H3 requires that the slope $\partial D / \partial d$
+          be shallower for liver than for pancreas in arms~2 and~3, and
+          that the stepwise-vs.-direct gap be larger for liver. If
+          pancreas curves are no steeper than liver curves, the structural
+          assumption is not anatomy-dependent in the way H3 predicts.
+    \item Support for H4 requires
+          $D_{\mathrm{Sli2Vol+TransMorph}}(d)
+              > D_{\mathrm{Sli2Vol}}(d)$
+          on liver but a comparable or absent improvement on pancreas.
+          Uniform improvement across organs would suggest the gain is a
+          generic effect of the registration backbone rather than an
+          interaction with the structural prior; uniform absence of
+          improvement would suggest the backbone substitution does not
+          modulate the prior at all.
+\end{itemize}
+
+The plan is minimal in the sense that it varies only the propagation
+axis and the registration backbone; it is controlled in the sense that
+the supervision input, seed selection, evaluation protocol, and training
+signal are identical across arms.
+
+\end{document}
